@@ -999,8 +999,8 @@ const LOGO_ASPECT = 900 / 434; // width/height of the source logo image
 // Ver supabase-schema.sql y las instrucciones de configuración.
 // ============================================================
 
-const SUPABASE_URL = 'PEGA_AQUI_TU_SUPABASE_URL';
-const SUPABASE_ANON_KEY = 'PEGA_AQUI_TU_SUPABASE_ANON_KEY';
+const SUPABASE_URL = 'https://goxyhfmdyzvqivkvvulm.supabase.co/rest/v1/';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdveHloZm1keXp2cWl2a3Z2dWxtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcyMzcxNjQsImV4cCI6MjEwMjgxMzE2NH0.HEdjyhEQfFPeiwQXMZd7hGfcCWk-c9jqjT7wEj1pJ00';
 
 // Si todavía no pegaste tus llaves reales de Supabase (ver arriba), no
 // intentamos conectar de verdad — evita que la app se rompa por completo
@@ -1043,13 +1043,13 @@ if (!sb){
 // "temporales" (sin exigir sesión) para que guardar/leer funcione — ver
 // las instrucciones al final de ese archivo para revertir ambas cosas
 // juntas cuando quieras recuperar la protección por usuario.
-const REQUIRE_LOGIN = false;
+const REQUIRE_LOGIN = true;
 
 let currentUser = null; // { id, email, full_name }
 
 // ----- Sesión / login -----
 async function checkSession(){
-  if (!REQUIRE_LOGIN){
+  if (!REQUIRE_LOGIN){    
     await onLoggedIn({ id: null, email: null });
     return;
   }
@@ -2380,7 +2380,7 @@ renderProvinciaOptions();
 items.push(newItem());
 renderItemRows();
 updateReservaState({ datesChanged: true });
-
+onLoggedIn
 // checkSession() must run last — it can immediately reach code that
 // touches variables declared further up in this script (like
 // currentQuoteNumber), so everything above needs to exist first.
