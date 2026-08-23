@@ -586,6 +586,7 @@
     border-bottom:2px solid #eee7d3;
   }
   .data-table td{padding:10px; border-bottom:1px solid #f1ede0; vertical-align:top;}
+  .hora-input{font-size:12.5px; padding:5px 6px; width:100px;}
   .data-table tr:hover td{background:#faf8f1;}
   .row-link{background:none; border:none; color:var(--blue); font-weight:600; cursor:pointer; font-size:12.5px;}
   .status-pill{
@@ -610,7 +611,19 @@
   }
 
   /* ===== Calendar ===== */
-  .cal-nav{display:flex; align-items:center; gap:12px; font-size:13px; font-weight:600;}
+  .cal-view-toggle{display:flex; gap:4px;}
+  .cal-mode-btn{
+    border:1px solid #ddd7c2;
+    background:#fff;
+    color:var(--dark);
+    font-size:12px;
+    font-weight:600;
+    padding:6px 12px;
+    border-radius:7px;
+    cursor:pointer;
+  }
+  .cal-mode-btn.active{background:var(--blue); color:#fff; border-color:var(--blue);}
+  .cal-nav{display:flex; align-items:center; gap:12px; font-size:13px; font-weight:600; margin:10px 0 14px 0;}
   .cal-grid-header{
     display:grid;
     grid-template-columns:repeat(7, 1fr);
@@ -629,6 +642,7 @@
     font-size:11px;
   }
   .cal-cell.other-month{opacity:0.35;}
+  .cal-cell.is-today{border-color:var(--blue); border-width:2px;}
   .cal-daynum{font-weight:700; color:var(--dark); margin-bottom:4px;}
   .cal-event{
     background:var(--blue);
@@ -643,6 +657,74 @@
     white-space:nowrap;
   }
   .cal-hint{font-size:11px; color:#9a9581; margin-top:14px;}
+
+  /* Week view: same 7-col grid, taller cells so each event line (with time) fits */
+  .cal-grid.week-mode .cal-cell{min-height:260px;}
+  .cal-week-event{
+    background:var(--blue);
+    color:#fff;
+    border-radius:5px;
+    padding:4px 6px;
+    margin-bottom:3px;
+    font-size:10.5px;
+    cursor:pointer;
+  }
+  .cal-week-event .cal-event-time{display:block; font-weight:700; font-size:9.5px; opacity:0.9;}
+
+  /* Day view: single-column agenda list, sorted by time */
+  .cal-day-list{display:flex; flex-direction:column; gap:8px;}
+  .cal-day-empty{color:#9a9581; font-size:12.5px; padding:20px 0; text-align:center;}
+  .cal-day-event{
+    display:flex;
+    gap:14px;
+    align-items:flex-start;
+    background:#faf8f1;
+    border-radius:9px;
+    padding:12px 14px;
+    cursor:pointer;
+  }
+  .cal-day-event:hover{background:#f4f0e2;}
+  .cal-day-time{font-weight:700; color:var(--blue); font-size:13px; min-width:56px;}
+  .cal-day-info .cal-day-name{font-weight:700; color:var(--dark); font-size:13.5px;}
+  .cal-day-info .cal-day-total{color:#9a9581; font-size:11.5px; margin-top:2px;}
+
+  /* Year view: 12 small month grids */
+  .cal-year-grid{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:16px;
+  }
+  .cal-year-month{
+    border:1px solid #f1ede0;
+    border-radius:10px;
+    padding:10px;
+  }
+  .cal-year-month h4{
+    margin:0 0 8px 0;
+    font-size:12.5px;
+    text-align:center;
+    color:var(--dark);
+    text-transform:capitalize;
+    cursor:pointer;
+  }
+  .cal-year-month h4:hover{color:var(--blue);}
+  .cal-year-mini-grid{
+    display:grid;
+    grid-template-columns:repeat(7, 1fr);
+    gap:2px;
+  }
+  .cal-year-day{
+    aspect-ratio:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:8.5px;
+    color:#b5b09c;
+    border-radius:3px;
+  }
+  .cal-year-day.has-event{background:var(--blue); color:#fff; font-weight:700; cursor:pointer;}
+  .cal-year-day.is-today{outline:1.5px solid var(--red); outline-offset:-1.5px;}
+  .cal-year-day.empty{visibility:hidden;}
 
   /* ===== Modals ===== */
   .modal-overlay{
@@ -702,6 +784,7 @@
       <button type="button" class="nav-tab" data-view="historial">Historial</button>
       <button type="button" class="nav-tab active" data-view="calendario">Calendario</button>
       <button type="button" class="nav-tab" data-view="clientes">Clientes</button>
+      <button type="button" class="nav-tab" data-view="seguimientos">Seguimientos</button>
     </div>
     <div class="nav-user">
       <span id="userNameDisplay"></span>
@@ -886,6 +969,7 @@
             <th>No.</th>
             <th>Cliente</th>
             <th>Fecha servicio</th>
+            <th>Hora</th>
             <th>Estado</th>
             <th>Total</th>
             <th>Creado por</th>
@@ -902,16 +986,19 @@
     <div class="view-inner">
       <div class="view-header">
         <h2>Calendario de reservas</h2>
-        <div class="cal-nav">
-          <button type="button" id="calPrevBtn" class="link-btn">&lsaquo; Anterior</button>
-          <span id="calMonthLabel"></span>
-          <button type="button" id="calNextBtn" class="link-btn">Siguiente &rsaquo;</button>
+        <div class="cal-view-toggle" id="calViewToggle">
+          <button type="button" class="cal-mode-btn" data-mode="day">Día</button>
+          <button type="button" class="cal-mode-btn" data-mode="week">Semana</button>
+          <button type="button" class="cal-mode-btn active" data-mode="month">Mes</button>
+          <button type="button" class="cal-mode-btn" data-mode="year">Año</button>
         </div>
       </div>
-      <div class="cal-grid-header">
-        <div>Dom</div><div>Lun</div><div>Mar</div><div>Mie</div><div>Jue</div><div>Vie</div><div>Sab</div>
+      <div class="cal-nav">
+        <button type="button" id="calPrevBtn" class="link-btn">&lsaquo; Anterior</button>
+        <span id="calMonthLabel"></span>
+        <button type="button" id="calNextBtn" class="link-btn">Siguiente &rsaquo;</button>
       </div>
-      <div class="cal-grid" id="calGrid"></div>
+      <div id="calBody"></div>
       <p class="cal-hint">Solo se muestran cotizaciones marcadas como <strong>Reservada</strong>. Cambia el estado de una cotizacion desde el Historial.</p>
     </div>
   </div>
@@ -936,6 +1023,31 @@
         <tbody id="clientesBody"></tbody>
       </table>
       <p class="empty-state" id="clientesEmpty" style="display:none;">Aun no hay clientes registrados.</p>
+    </div>
+  </div>
+
+  <div id="view-seguimientos" class="view" style="display:none;">
+    <div class="view-inner">
+      <div class="view-header">
+        <h2>Seguimientos agendados</h2>
+        <button type="button" id="newSeguimientoBtn" class="download-btn">+ Nuevo seguimiento</button>
+      </div>
+      <table class="data-table" id="seguimientosTable">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Hora</th>
+            <th>Contacto</th>
+            <th>Cotización</th>
+            <th>Asignado a</th>
+            <th>Notas</th>
+            <th>Hecho</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="seguimientosBody"></tbody>
+      </table>
+      <p class="empty-state" id="seguimientosEmpty" style="display:none;">Aun no hay seguimientos agendados.</p>
     </div>
   </div>
 
@@ -985,6 +1097,46 @@
   </div>
 </div>
 
+<div id="seguimientoModal" class="modal-overlay" style="display:none;">
+  <div class="modal-box">
+    <button type="button" class="modal-close" id="seguimientoModalClose">&times;</button>
+    <h3 id="seguimientoModalTitle">Nuevo seguimiento</h3>
+    <div class="field">
+      <label for="seguimientoQuote">Cotización relacionada (opcional)</label>
+      <select id="seguimientoQuote">
+        <option value="">Ninguna — seguimiento independiente</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="seguimientoNombre">Nombre del contacto</label>
+      <input type="text" id="seguimientoNombre" placeholder="Nombre de la persona a contactar">
+    </div>
+    <div class="field">
+      <label for="seguimientoWhatsapp">WhatsApp (opcional)</label>
+      <input type="text" id="seguimientoWhatsapp">
+    </div>
+    <div class="field-grid">
+      <div>
+        <label for="seguimientoFecha">Fecha</label>
+        <input type="date" id="seguimientoFecha">
+      </div>
+      <div>
+        <label for="seguimientoHora">Hora</label>
+        <input type="time" id="seguimientoHora">
+      </div>
+    </div>
+    <div class="field">
+      <label for="seguimientoAsignado">Asignado a</label>
+      <select id="seguimientoAsignado"></select>
+    </div>
+    <div class="field">
+      <label for="seguimientoNotas">Notas</label>
+      <textarea id="seguimientoNotas" rows="3"></textarea>
+    </div>
+    <button type="button" id="saveSeguimientoBtn" class="download-btn" style="width:100%;">Guardar seguimiento</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -999,8 +1151,8 @@ const LOGO_ASPECT = 900 / 434; // width/height of the source logo image
 // Ver supabase-schema.sql y las instrucciones de configuración.
 // ============================================================
 
-const SUPABASE_URL = 'https://goxyhfmdyzvqivkvvulm.supabase.co/rest/v1/';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdveHloZm1keXp2cWl2a3Z2dWxtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcyMzcxNjQsImV4cCI6MjEwMjgxMzE2NH0.HEdjyhEQfFPeiwQXMZd7hGfcCWk-c9jqjT7wEj1pJ00';
+const SUPABASE_URL = 'https://wehdleumficnhwycgfzy.supabase.co/rest/v1/';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndlaGRsZXVtZmljbmh3eWNnZnp5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc0OTU0MDksImV4cCI6MjEwMzA3MTQwOX0.38-LAIGk1CFqsGGLk3Nx60JQ1orWzBrY9onSM6AO3T8';
 
 // Si todavía no pegaste tus llaves reales de Supabase (ver arriba), no
 // intentamos conectar de verdad — evita que la app se rompa por completo
@@ -1043,13 +1195,13 @@ if (!sb){
 // "temporales" (sin exigir sesión) para que guardar/leer funcione — ver
 // las instrucciones al final de ese archivo para revertir ambas cosas
 // juntas cuando quieras recuperar la protección por usuario.
-const REQUIRE_LOGIN = false;
+const REQUIRE_LOGIN = true;
 
 let currentUser = null; // { id, email, full_name }
 
 // ----- Sesión / login -----
 async function checkSession(){
-  if (!REQUIRE_LOGIN){    
+  if (!REQUIRE_LOGIN){
     await onLoggedIn({ id: null, email: null });
     return;
   }
@@ -1103,7 +1255,14 @@ async function doLogin(){
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
   btn.disabled = false; btn.textContent = 'Entrar';
   if (error){
-    errEl.textContent = 'Correo o contraseña incorrectos.';
+    console.error('Error de login de Supabase:', error);
+    if (/email not confirmed/i.test(error.message || '')){
+      errEl.textContent = 'Este usuario no está confirmado — confírmalo desde Authentication → Users en Supabase.';
+    } else if (/invalid login credentials/i.test(error.message || '')){
+      errEl.textContent = 'Correo o contraseña incorrectos.';
+    } else {
+      errEl.textContent = 'No se pudo entrar: ' + (error.message || 'error desconocido') + ' (revisa la consola para más detalle)';
+    }
     return;
   }
   await onLoggedIn(data.user);
@@ -1127,6 +1286,7 @@ function switchView(view){
   if (view === 'historial') loadHistorial();
   if (view === 'calendario') loadCalendario();
   if (view === 'clientes') loadClientes();
+  if (view === 'seguimientos') loadSeguimientos();
 }
 
 // ----- Guardar la cotización al descargar/enviar -----
@@ -1221,6 +1381,7 @@ function renderHistorial(rows){
       <td>${String(q.quote_number).padStart(5,'0')}</td>
       <td>${escapeHtml(q.cliente_nombre)}</td>
       <td>${q.fecha_servicio ? formatDateDisplay(q.fecha_servicio) : '—'}</td>
+      <td><input type="time" class="hora-input" value="${escapeAttr(q.hora_servicio || '')}" onchange="updateQuoteHora('${q.id}', this.value)"></td>
       <td>
         <select class="status-select status-${q.status}" onchange="updateQuoteStatus('${q.id}', this.value, this)">
           ${['cotizada','reservada','completada','cancelada'].map(s => `<option value="${s}" ${s===q.status?'selected':''}>${statusLabel(s)}</option>`).join('')}
@@ -1263,6 +1424,17 @@ async function updateQuoteStatus(id, status, selectEl){
   showToast('Estado actualizado');
 }
 
+async function updateQuoteHora(id, hora){
+  const row = historialCache.find(q => q.id === id);
+  const { error } = await sb.from('quotes').update({ hora_servicio: hora || null, updated_at: new Date().toISOString() }).eq('id', id);
+  if (error){
+    showToast('No se pudo guardar la hora');
+    return;
+  }
+  if (row) row.hora_servicio = hora || null;
+  showToast('Hora guardada');
+}
+
 document.getElementById('historialSearch').addEventListener('input', (e) => {
   const q = e.target.value.toLowerCase();
   const filtered = historialCache.filter(r =>
@@ -1278,9 +1450,10 @@ function viewQuote(id){
   document.getElementById('quoteModalBody').innerHTML = `
     <h3>Cotización ${String(q.quote_number).padStart(5,'0')}</h3>
     <p><strong>${escapeHtml(q.cliente_nombre)}</strong><br>${escapeHtml(q.cliente_whatsapp||'')}${q.cliente_email ? ' · ' + escapeHtml(q.cliente_email) : ''}</p>
-    <p>Fecha del servicio: ${q.fecha_servicio ? formatDateDisplay(q.fecha_servicio) : '—'} · Estado: ${statusLabel(q.status)}</p>
+    <p>Fecha del servicio: ${q.fecha_servicio ? formatDateDisplay(q.fecha_servicio) : '—'}${q.hora_servicio ? ' · ' + escapeHtml(formatHora(q.hora_servicio)) : ''} · Estado: ${statusLabel(q.status)}</p>
     <table class="data-table"><thead><tr><th>Servicio</th><th>Precio</th><th>Cant.</th></tr></thead><tbody>${itemsHtml}</tbody></table>
     <p style="text-align:right; font-weight:700; color:var(--red); margin-top:10px;">Total: ${money(q.total)}</p>
+    <button type="button" class="row-link" style="margin-top:12px;" onclick="document.getElementById('quoteModal').style.display='none'; openSeguimientoModal({ quote_id: '${q.id}', contacto_nombre: '${escapeAttr(q.cliente_nombre)}', contacto_whatsapp: '${escapeAttr(q.cliente_whatsapp||'')}' });">+ Agendar seguimiento para esta cotización</button>
   `;
   document.getElementById('quoteModal').style.display = 'flex';
 }
@@ -1291,18 +1464,68 @@ document.getElementById('quoteModalClose').addEventListener('click', () => {
 
 // ----- Calendario -----
 let calViewDate = new Date();
+let calViewMode = 'month'; // 'day' | 'week' | 'month' | 'year'
 const MONTH_NAMES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const DAY_NAMES_LONG = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 
-document.getElementById('calPrevBtn').addEventListener('click', () => {
-  calViewDate.setMonth(calViewDate.getMonth() - 1);
-  loadCalendario();
+function toISODate(d){ return d.toISOString().slice(0,10); }
+
+function formatHora(h){
+  if (!h) return '';
+  const [hh, mm] = h.split(':');
+  const hour = parseInt(hh, 10);
+  const ampm = hour >= 12 ? 'pm' : 'am';
+  const hour12 = ((hour + 11) % 12) + 1;
+  return `${hour12}:${mm} ${ampm}`;
+}
+
+document.querySelectorAll('.cal-mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    calViewMode = btn.dataset.mode;
+    document.querySelectorAll('.cal-mode-btn').forEach(b => b.classList.toggle('active', b === btn));
+    loadCalendario();
+  });
 });
-document.getElementById('calNextBtn').addEventListener('click', () => {
-  calViewDate.setMonth(calViewDate.getMonth() + 1);
-  loadCalendario();
-});
+
+document.getElementById('calPrevBtn').addEventListener('click', () => { stepCalDate(-1); loadCalendario(); });
+document.getElementById('calNextBtn').addEventListener('click', () => { stepCalDate(1); loadCalendario(); });
+
+function stepCalDate(dir){
+  if (calViewMode === 'day') calViewDate.setDate(calViewDate.getDate() + dir);
+  else if (calViewMode === 'week') calViewDate.setDate(calViewDate.getDate() + dir * 7);
+  else if (calViewMode === 'year') calViewDate.setFullYear(calViewDate.getFullYear() + dir);
+  else calViewDate.setMonth(calViewDate.getMonth() + dir);
+}
 
 async function loadCalendario(){
+  if (calViewMode === 'day') return loadCalDay();
+  if (calViewMode === 'week') return loadCalWeek();
+  if (calViewMode === 'year') return loadCalYear();
+  return loadCalMonth();
+}
+
+async function fetchReservas(fromStr, toStr){
+  const { data } = await sb.from('quotes')
+    .select('id, quote_number, cliente_nombre, fecha_servicio, hora_servicio, total, status')
+    .eq('status', 'reservada')
+    .gte('fecha_servicio', fromStr)
+    .lte('fecha_servicio', toStr);
+  (data || []).forEach(q => { if (!historialCache.find(h => h.id === q.id)) historialCache.push(q); });
+  return data || [];
+}
+
+function groupByDate(rows){
+  const byDate = {};
+  rows.forEach(q => {
+    if (!q.fecha_servicio) return;
+    (byDate[q.fecha_servicio] = byDate[q.fecha_servicio] || []).push(q);
+  });
+  Object.values(byDate).forEach(list => list.sort((a,b) => (a.hora_servicio||'99:99').localeCompare(b.hora_servicio||'99:99')));
+  return byDate;
+}
+
+// ----- Month view -----
+async function loadCalMonth(){
   const year = calViewDate.getFullYear();
   const month = calViewDate.getMonth();
   document.getElementById('calMonthLabel').textContent = `${MONTH_NAMES[month]} ${year}`;
@@ -1312,36 +1535,126 @@ async function loadCalendario(){
   const gridStart = new Date(firstDay); gridStart.setDate(gridStart.getDate() - gridStart.getDay());
   const gridEnd = new Date(lastDay); gridEnd.setDate(gridEnd.getDate() + (6 - gridEnd.getDay()));
 
-  const fromStr = gridStart.toISOString().slice(0,10);
-  const toStr = gridEnd.toISOString().slice(0,10);
+  const rows = await fetchReservas(toISODate(gridStart), toISODate(gridEnd));
+  const byDate = groupByDate(rows);
+  const todayStr = toISODate(new Date());
 
-  const { data } = await sb.from('quotes')
-    .select('id, quote_number, cliente_nombre, fecha_servicio, total, status')
-    .eq('status', 'reservada')
-    .gte('fecha_servicio', fromStr)
-    .lte('fecha_servicio', toStr);
-
-  const eventsByDate = {};
-  (data || []).forEach(q => {
-    if (!q.fecha_servicio) return;
-    (eventsByDate[q.fecha_servicio] = eventsByDate[q.fecha_servicio] || []).push(q);
-    if (!historialCache.find(h => h.id === q.id)) historialCache.push(q);
-  });
-
-  const grid = document.getElementById('calGrid');
-  let html = '';
+  let html = `<div class="cal-grid-header"><div>Dom</div><div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div></div><div class="cal-grid">`;
   const cursor = new Date(gridStart);
   while (cursor <= gridEnd){
-    const dateStr = cursor.toISOString().slice(0,10);
+    const dateStr = toISODate(cursor);
     const inMonth = cursor.getMonth() === month;
-    const dayEvents = eventsByDate[dateStr] || [];
-    html += `<div class="cal-cell ${inMonth ? '' : 'other-month'}">
+    const dayEvents = byDate[dateStr] || [];
+    html += `<div class="cal-cell ${inMonth ? '' : 'other-month'} ${dateStr === todayStr ? 'is-today' : ''}">
       <div class="cal-daynum">${cursor.getDate()}</div>
-      ${dayEvents.map(ev => `<div class="cal-event" onclick="viewQuote('${ev.id}')" title="${escapeAttr(ev.cliente_nombre)}">${escapeHtml(ev.cliente_nombre)}</div>`).join('')}
+      ${dayEvents.map(ev => `<div class="cal-event" onclick="viewQuote('${ev.id}')" title="${escapeAttr(ev.cliente_nombre)}">${ev.hora_servicio ? escapeHtml(formatHora(ev.hora_servicio)) + ' ' : ''}${escapeHtml(ev.cliente_nombre)}</div>`).join('')}
     </div>`;
     cursor.setDate(cursor.getDate() + 1);
   }
-  grid.innerHTML = html;
+  html += `</div>`;
+  document.getElementById('calBody').innerHTML = html;
+}
+
+// ----- Week view -----
+async function loadCalWeek(){
+  const weekStart = new Date(calViewDate);
+  weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+  const weekEnd = new Date(weekStart);
+  weekEnd.setDate(weekEnd.getDate() + 6);
+
+  const sameMonth = weekStart.getMonth() === weekEnd.getMonth();
+  const label = sameMonth
+    ? `${weekStart.getDate()} - ${weekEnd.getDate()} de ${MONTH_NAMES[weekStart.getMonth()]} ${weekStart.getFullYear()}`
+    : `${weekStart.getDate()} de ${MONTH_NAMES[weekStart.getMonth()]} - ${weekEnd.getDate()} de ${MONTH_NAMES[weekEnd.getMonth()]} ${weekEnd.getFullYear()}`;
+  document.getElementById('calMonthLabel').textContent = label;
+
+  const rows = await fetchReservas(toISODate(weekStart), toISODate(weekEnd));
+  const byDate = groupByDate(rows);
+  const todayStr = toISODate(new Date());
+
+  let html = `<div class="cal-grid-header"><div>Dom</div><div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div></div><div class="cal-grid week-mode">`;
+  const cursor = new Date(weekStart);
+  while (cursor <= weekEnd){
+    const dateStr = toISODate(cursor);
+    const dayEvents = byDate[dateStr] || [];
+    html += `<div class="cal-cell ${dateStr === todayStr ? 'is-today' : ''}">
+      <div class="cal-daynum">${cursor.getDate()}</div>
+      ${dayEvents.map(ev => `<div class="cal-week-event" onclick="viewQuote('${ev.id}')" title="${escapeAttr(ev.cliente_nombre)}"><span class="cal-event-time">${ev.hora_servicio ? escapeHtml(formatHora(ev.hora_servicio)) : 'Sin hora'}</span>${escapeHtml(ev.cliente_nombre)}</div>`).join('')}
+    </div>`;
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  html += `</div>`;
+  document.getElementById('calBody').innerHTML = html;
+}
+
+// ----- Day view -----
+async function loadCalDay(){
+  const dateStr = toISODate(calViewDate);
+  document.getElementById('calMonthLabel').textContent = `${DAY_NAMES_LONG[calViewDate.getDay()]} ${calViewDate.getDate()} de ${MONTH_NAMES[calViewDate.getMonth()]} ${calViewDate.getFullYear()}`;
+
+  const rows = await fetchReservas(dateStr, dateStr);
+  const byDate = groupByDate(rows);
+  const dayEvents = byDate[dateStr] || [];
+
+  let html;
+  if (!dayEvents.length){
+    html = `<div class="cal-day-empty">No hay reservas para este día.</div>`;
+  } else {
+    html = `<div class="cal-day-list">` + dayEvents.map(ev => `
+      <div class="cal-day-event" onclick="viewQuote('${ev.id}')">
+        <div class="cal-day-time">${ev.hora_servicio ? escapeHtml(formatHora(ev.hora_servicio)) : 'Sin hora'}</div>
+        <div class="cal-day-info">
+          <div class="cal-day-name">${escapeHtml(ev.cliente_nombre)} — No. ${String(ev.quote_number).padStart(5,'0')}</div>
+          <div class="cal-day-total">${money(ev.total)}</div>
+        </div>
+      </div>
+    `).join('') + `</div>`;
+  }
+  document.getElementById('calBody').innerHTML = html;
+}
+
+// ----- Year view -----
+async function loadCalYear(){
+  const year = calViewDate.getFullYear();
+  document.getElementById('calMonthLabel').textContent = String(year);
+
+  const rows = await fetchReservas(`${year}-01-01`, `${year}-12-31`);
+  const byDate = groupByDate(rows);
+  const todayStr = toISODate(new Date());
+
+  let html = `<div class="cal-year-grid">`;
+  for (let m = 0; m < 12; m++){
+    const lastDay = new Date(year, m + 1, 0);
+    const leadingBlanks = new Date(year, m, 1).getDay();
+    html += `<div class="cal-year-month">
+      <h4 onclick="jumpToMonth(${year}, ${m})">${MONTH_NAMES[m]}</h4>
+      <div class="cal-year-mini-grid">`;
+    for (let i = 0; i < leadingBlanks; i++) html += `<div class="cal-year-day empty"></div>`;
+    for (let d = 1; d <= lastDay.getDate(); d++){
+      const dateStr = toISODate(new Date(year, m, d));
+      const dayList = byDate[dateStr];
+      const hasEvent = !!(dayList && dayList.length);
+      const isToday = dateStr === todayStr;
+      html += `<div class="cal-year-day ${hasEvent ? 'has-event' : ''} ${isToday ? 'is-today' : ''}" ${hasEvent ? `onclick="jumpToDay(${year}, ${m}, ${d})" title="${dayList.length} reserva(s)"` : ''}>${d}</div>`;
+    }
+    html += `</div></div>`;
+  }
+  html += `</div>`;
+  document.getElementById('calBody').innerHTML = html;
+}
+
+function jumpToMonth(year, month){
+  calViewDate = new Date(year, month, 1);
+  calViewMode = 'month';
+  document.querySelectorAll('.cal-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === 'month'));
+  loadCalendario();
+}
+
+function jumpToDay(year, month, day){
+  calViewDate = new Date(year, month, day);
+  calViewMode = 'day';
+  document.querySelectorAll('.cal-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === 'day'));
+  loadCalendario();
 }
 
 // ----- Clientes -----
@@ -1445,6 +1758,146 @@ document.getElementById('saveClientBtn').addEventListener('click', async () => {
   document.getElementById('clientModal').style.display = 'none';
   showToast('Cliente guardado');
   loadClientes();
+});
+
+// ----- Seguimientos -----
+let seguimientosCache = [];
+let profilesCache = [];
+let editingSeguimientoId = null;
+
+async function loadProfilesCache(){
+  if (profilesCache.length) return profilesCache;
+  const { data } = await sb.from('profiles').select('id, full_name');
+  profilesCache = data || [];
+  return profilesCache;
+}
+
+async function loadSeguimientos(){
+  const tbody = document.getElementById('seguimientosBody');
+  tbody.innerHTML = '<tr><td colspan="8" class="empty-state">Cargando...</td></tr>';
+  await loadProfilesCache();
+  const { data, error } = await sb.from('seguimientos')
+    .select('*, quotes:quote_id(quote_number), profiles:asignado_a(full_name)')
+    .order('fecha', { ascending: true })
+    .order('hora', { ascending: true });
+  if (error){
+    tbody.innerHTML = '';
+    const emptyEl = document.getElementById('seguimientosEmpty');
+    emptyEl.style.display = 'block';
+    emptyEl.textContent = 'No se pudo cargar la lista de seguimientos.';
+    return;
+  }
+  seguimientosCache = data || [];
+  renderSeguimientos();
+}
+
+function renderSeguimientos(){
+  const tbody = document.getElementById('seguimientosBody');
+  const emptyEl = document.getElementById('seguimientosEmpty');
+  if (!seguimientosCache.length){
+    tbody.innerHTML = '';
+    emptyEl.textContent = 'Aún no hay seguimientos agendados.';
+    emptyEl.style.display = 'block';
+    return;
+  }
+  emptyEl.style.display = 'none';
+  tbody.innerHTML = seguimientosCache.map(s => `
+    <tr style="${s.completado ? 'opacity:0.5;' : ''}">
+      <td>${formatDateDisplay(s.fecha)}</td>
+      <td>${s.hora ? escapeHtml(formatHora(s.hora)) : '—'}</td>
+      <td>${escapeHtml(s.contacto_nombre)}${s.contacto_whatsapp ? '<br><span style="color:#9a9581;font-size:11px;">' + escapeHtml(s.contacto_whatsapp) + '</span>' : ''}</td>
+      <td>${s.quotes ? 'No. ' + String(s.quotes.quote_number).padStart(5,'0') : '—'}</td>
+      <td>${escapeHtml(s.profiles && s.profiles.full_name ? s.profiles.full_name : '—')}</td>
+      <td>${escapeHtml((s.notas||'').slice(0,60))}</td>
+      <td style="text-align:center;"><input type="checkbox" ${s.completado ? 'checked' : ''} onchange="toggleSeguimientoCompletado('${s.id}', this.checked)"></td>
+      <td><button type="button" class="row-link" onclick="editSeguimiento('${s.id}')">Editar</button></td>
+    </tr>
+  `).join('');
+}
+
+async function toggleSeguimientoCompletado(id, completado){
+  const { error } = await sb.from('seguimientos').update({ completado, updated_at: new Date().toISOString() }).eq('id', id);
+  if (error){ showToast('No se pudo actualizar'); return; }
+  const row = seguimientosCache.find(s => s.id === id);
+  if (row) row.completado = completado;
+  showToast(completado ? 'Marcado como hecho' : 'Marcado como pendiente');
+}
+
+async function populateSeguimientoQuoteDropdown(preselectId){
+  const sel = document.getElementById('seguimientoQuote');
+  const { data } = await sb.from('quotes').select('id, quote_number, cliente_nombre').order('quote_number', { ascending: false }).limit(100);
+  const options = (data || []).map(q => `<option value="${q.id}">No. ${String(q.quote_number).padStart(5,'0')} — ${escapeAttr(q.cliente_nombre)}</option>`).join('');
+  sel.innerHTML = `<option value="">Ninguna — seguimiento independiente</option>${options}`;
+  sel.value = preselectId || '';
+}
+
+async function populateSeguimientoAsignadoDropdown(preselectId){
+  const sel = document.getElementById('seguimientoAsignado');
+  await loadProfilesCache();
+  sel.innerHTML = profilesCache.map(p => `<option value="${p.id}">${escapeHtml(p.full_name || 'Sin nombre')}</option>`).join('');
+  sel.value = preselectId || (currentUser ? currentUser.id : '');
+}
+
+async function openSeguimientoModal(prefill){
+  prefill = prefill || {};
+  editingSeguimientoId = prefill.id || null;
+  document.getElementById('seguimientoModalTitle').textContent = editingSeguimientoId ? 'Editar seguimiento' : 'Nuevo seguimiento';
+  await populateSeguimientoQuoteDropdown(prefill.quote_id || '');
+  await populateSeguimientoAsignadoDropdown(prefill.asignado_a || '');
+  document.getElementById('seguimientoNombre').value = prefill.contacto_nombre || '';
+  document.getElementById('seguimientoWhatsapp').value = prefill.contacto_whatsapp || '';
+  document.getElementById('seguimientoFecha').value = prefill.fecha || '';
+  document.getElementById('seguimientoHora').value = prefill.hora || '';
+  document.getElementById('seguimientoNotas').value = prefill.notas || '';
+  document.getElementById('seguimientoModal').style.display = 'flex';
+}
+
+function editSeguimiento(id){
+  const s = seguimientosCache.find(x => x.id === id);
+  if (!s) return;
+  openSeguimientoModal({
+    id: s.id,
+    quote_id: s.quote_id || '',
+    contacto_nombre: s.contacto_nombre,
+    contacto_whatsapp: s.contacto_whatsapp,
+    fecha: s.fecha,
+    hora: s.hora,
+    asignado_a: s.asignado_a,
+    notas: s.notas
+  });
+}
+
+document.getElementById('newSeguimientoBtn').addEventListener('click', () => openSeguimientoModal());
+
+document.getElementById('seguimientoModalClose').addEventListener('click', () => {
+  document.getElementById('seguimientoModal').style.display = 'none';
+});
+
+document.getElementById('saveSeguimientoBtn').addEventListener('click', async () => {
+  const row = {
+    quote_id: document.getElementById('seguimientoQuote').value || null,
+    contacto_nombre: document.getElementById('seguimientoNombre').value.trim(),
+    contacto_whatsapp: document.getElementById('seguimientoWhatsapp').value.trim(),
+    fecha: document.getElementById('seguimientoFecha').value || null,
+    hora: document.getElementById('seguimientoHora').value || null,
+    asignado_a: document.getElementById('seguimientoAsignado').value || null,
+    notas: document.getElementById('seguimientoNotas').value.trim(),
+    updated_at: new Date().toISOString()
+  };
+  if (!row.contacto_nombre){ showToast('El nombre del contacto es obligatorio'); return; }
+  if (!row.fecha){ showToast('La fecha es obligatoria'); return; }
+
+  let error;
+  if (editingSeguimientoId){
+    ({ error } = await sb.from('seguimientos').update(row).eq('id', editingSeguimientoId));
+  } else {
+    row.created_by = currentUser.id;
+    ({ error } = await sb.from('seguimientos').insert(row));
+  }
+  if (error){ showToast('No se pudo guardar el seguimiento'); return; }
+  document.getElementById('seguimientoModal').style.display = 'none';
+  showToast('Seguimiento guardado');
+  loadSeguimientos();
 });
 
 document.getElementById('loginLogo').src = LOGO_B64;
@@ -2380,7 +2833,7 @@ renderProvinciaOptions();
 items.push(newItem());
 renderItemRows();
 updateReservaState({ datesChanged: true });
-onLoggedIn
+
 // checkSession() must run last — it can immediately reach code that
 // touches variables declared further up in this script (like
 // currentQuoteNumber), so everything above needs to exist first.
